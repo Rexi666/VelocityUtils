@@ -1,5 +1,6 @@
 package org.rexi.velocityUtils.managers;
 
+import org.rexi.velocityUtils.utils.CommandAuth;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -71,7 +72,28 @@ public class ConfigManager {
     // CONFIG //
     ////////////
 
-    public void loadConfig() {
+    private volatile CommandAuth commandAuth;
+
+    public CommandAuth getCommandAuth() {
+        return commandAuth;
+    }
+
+    private void saveWithSecret(ConfigurationNode node) throws IOException {
+        ConfigurationNode secret = node.node("serverexecute", "secret");
+        Object value = secret.raw();
+        if (value == null || (value instanceof String text && text.isBlank())) {
+            secret.set(CommandAuth.generateSecret());
+        }
+        configLoader.save(node);
+        Object stored = secret.raw();
+        commandAuth = stored instanceof String text ? CommandAuth.from(text) : null;
+        if (commandAuth == null) {
+            System.err.println("[VelocityUtils] Invalid serverexecute.secret. Remote commands disabled.");
+        }
+    }
+
+    public synchronized void loadConfig() {
+        commandAuth = null;
         try {
             if (!Files.exists(configPath)) {
                 // Si el archivo no existe, crea uno con valores por defecto
@@ -766,7 +788,7 @@ public class ConfigManager {
                 }
 
                 // Guardar en caso de que se hayan agregado valores predeterminados
-                configLoader.save(node);
+                saveWithSecret(node);
             }
         } catch (SerializationException e) {
             System.err.println("Error al serializar/deserializar la configuración.");
@@ -1055,11 +1077,11 @@ public class ConfigManager {
             node.node("regular_alerts", "delay_seconds").set(300);
             node.node("regular_alerts", "sound").set("ENTITY_EXPERIENCE_ORB_PICKUP");
             node.node("regular_alerts", "alerts", "discord", "message").set(List.of(
-      "{center} &f-----------------------------",
-      "{center} &9Join our &bDiscord&9 for news and updates!",
-      "{center} &bhttps://discord.myserver.com",
-      "{center} &f-----------------------------"
-      ));
+                    "{center} &f-----------------------------",
+                    "{center} &9Join our &bDiscord&9 for news and updates!",
+                    "{center} &bhttps://discord.myserver.com",
+                    "{center} &f-----------------------------"
+            ));
             node.node("regular_alerts", "alerts", "discord", "click_action").set("OPEN_URL");
             node.node("regular_alerts", "alerts", "discord", "action").set("https://discord.myserver.com");
             node.node("regular_alerts", "alerts", "discord", "hover").set("&bClick to join our Discord");
@@ -1113,13 +1135,13 @@ public class ConfigManager {
             node.node("private_messages", "vspy").set(true);
 
             node.node("disabled_features_servers").set(List.of(
-                        "auth1",
-                        "auth2"
+                    "auth1",
+                    "auth2"
             ));
 
             node.node("ping", "enabled").set(true);
 
-            configLoader.save(node);
+            saveWithSecret(node);
         } catch (SerializationException e) {
             System.err.println("Error al serializar la configuración.");
             e.printStackTrace();
@@ -1225,7 +1247,7 @@ public class ConfigManager {
             return null;
         }
     }
-    
+
     //////////////
     // MENSAJES //
     //////////////
@@ -1446,6 +1468,12 @@ public class ConfigManager {
                 if (node.node("serverexecute_sent").empty()) {
                     node.node("serverexecute_sent").set("&aSent to server {server}, the command: /{command}");
                 }
+                if (node.node("serverexecute_error").empty()) {
+                    node.node("serverexecute_error").set("&cCould not send command. Check serverexecute, key, backend session and queue.");
+                }
+                if (node.node("serverexecute_queued").empty()) {
+                    node.node("serverexecute_queued").set("&eQueued for the next authenticated connection to &b{server}");
+                }
                 if (node.node("togglesc_enabled").empty()) {
                     node.node("togglesc_enabled").set("&aStaff chat messages will be shown");
                 }
@@ -1637,7 +1665,7 @@ public class ConfigManager {
                 if (node.node("second_simbol").empty()) {
                     node.node("second_simbol").set("s");
                 }
-                
+
                 // Guardar en caso de que se hayan agregado valores predeterminados
                 messagesLoader.save(node);
             }
@@ -1713,6 +1741,8 @@ public class ConfigManager {
             node.node("serverexecute_usage").set("&cUsage: /serverexecute <server> <command>");
             node.node("serverexecute_server_not_found").set("&cServer {server} not found");
             node.node("serverexecute_sent").set("&aSent to server {server}, the command: /{command}");
+            node.node("serverexecute_error").set("&cCould not send command. Check serverexecute, key, backend session and queue.");
+            node.node("serverexecute_queued").set("&eQueued for the next authenticated connection to &b{server}");
             node.node("togglesc_enabled").set("&aStaff chat messages will be shown");
             node.node("togglesc_disabled").set("&cStaff chat messages will be hidden");
             node.node("usage_ban").set("&cUsage: /vban <player> [reason]");
@@ -1784,11 +1814,11 @@ public class ConfigManager {
             e.printStackTrace();
         }
     }
-    
+
     public Component getMessage(String key, String... replacements) {
         try {
             ConfigurationNode node = messagesLoader.load();
-            
+
             for (String part : key.split("\\.")) {
                 node = node.node(part);
             }

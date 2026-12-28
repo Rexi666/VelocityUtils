@@ -6,6 +6,7 @@ import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import org.slf4j.Logger;
+import org.rexi.velocityUtils.listeners.ServerExecuteListener;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -17,7 +18,10 @@ public class PluginMessageManager {
     private final ProxyServer server;
     private final Logger logger;
 
-    public PluginMessageManager(ProxyServer server, Logger logger) {
+    public final ServerExecuteListener commandRelay;
+
+    public PluginMessageManager(ProxyServer server, Logger logger, ConfigManager config) {
+        this.commandRelay = new ServerExecuteListener(config, logger);
         this.server = server;
         this.logger = logger;
     }
@@ -34,9 +38,6 @@ public class PluginMessageManager {
     private static final MinecraftChannelIdentifier ALERT_CHANNEL =
             MinecraftChannelIdentifier.create("velocityutils", "alerts");
 
-    private static final MinecraftChannelIdentifier SERVER_EXECUTE_CHANNEL =
-            MinecraftChannelIdentifier.create("velocityutils", "serverexecute");
-
     private static final MinecraftChannelIdentifier SOUNDS_CHANNEL =
             MinecraftChannelIdentifier.create("velocityutils", "sounds");
 
@@ -48,16 +49,9 @@ public class PluginMessageManager {
         server.getChannelRegistrar().register(ADMINCHAT_CHANNEL);
         server.getChannelRegistrar().register(PLACEHOLDER_CHANNEL);
         server.getChannelRegistrar().register(ALERT_CHANNEL);
-        server.getChannelRegistrar().register(SERVER_EXECUTE_CHANNEL);
+        server.getChannelRegistrar().register(ServerExecuteListener.CHANNEL);
         server.getChannelRegistrar().register(SOUNDS_CHANNEL);
         server.getChannelRegistrar().register(MINECRAFT_BRAND_CHANNEL);
-    }
-
-    public void sendCommandToServer(RegisteredServer toserver, String command) {
-        toserver.sendPluginMessage(
-                SERVER_EXECUTE_CHANNEL,
-                createMessage("execute", command)
-        );
     }
 
     public void sendSoundToPlayer(Player target, String sound) {

@@ -123,7 +123,7 @@ stafftime:
       color_rgb: "45,255,0"
       title: '🕒Staff Join🕒'
       message: |
-          🕒 **{player}** joined the server
+        🕒 **{player}** joined the server
     change:
       enabled: true
       url: "https://discord.com/api/webhooks/xxxxxxxx/yyyyyyyyyyyy"
@@ -252,6 +252,7 @@ stream:
     - "https://www.kick.com/"
 serverexecute:
   enabled: true
+  secret: ''
 togglesc:
   enabled: true
 ban_system:
@@ -266,13 +267,13 @@ ban_system:
   console: "Console"
   screen_messages:
     ban:
-        - "&f-----------------------------"
-        - "&cYou have been banned from the network!"
-        - "&fPlayer: &b{player}"
-        - "&fBanned by: &b{banned_by}"
-        - "&fBanned at: &b{banned_at}"
-        - "&fReason: &b{reason}"
-        - "&f-----------------------------"
+      - "&f-----------------------------"
+      - "&cYou have been banned from the network!"
+      - "&fPlayer: &b{player}"
+      - "&fBanned by: &b{banned_by}"
+      - "&fBanned at: &b{banned_at}"
+      - "&fReason: &b{reason}"
+      - "&f-----------------------------"
     kick:
       - "&f-----------------------------"
       - "&cYou have been kicked from the network!"

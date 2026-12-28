@@ -8,12 +8,7 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.ChannelIdentifier;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
-import com.velocitypowered.proxy.connection.client.ConnectedPlayer;
-import com.velocitypowered.proxy.protocol.ProtocolUtils;
-import com.velocitypowered.proxy.protocol.packet.PluginMessagePacket;
 import net.kyori.adventure.text.Component;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.rexi.velocityUtils.managers.ConfigManager;
 
@@ -42,26 +37,29 @@ public class BrandListener {
     }
 
     public static void sendBrand(Player player, Component brandText) {
-        if (!(player instanceof ConnectedPlayer cp)) return;
-        if (cp.getProtocolState() != ProtocolState.PLAY) return;
+        if (player.getProtocolState() != ProtocolState.PLAY) return;
 
         String legacy = LegacyComponentSerializer.legacySection().serialize(brandText);
 
         String brand = legacy + "§r";
 
-        ProtocolVersion version = cp.getProtocolVersion();
+        ProtocolVersion version = player.getProtocolVersion();
 
         ChannelIdentifier channel = MinecraftChannelIdentifier.from("minecraft:brand");
 
-        ByteBuf buf = Unpooled.buffer();
-
+        byte[] bytes = brand.getBytes(StandardCharsets.UTF_8);
+        java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
         if (version.compareTo(ProtocolVersion.MINECRAFT_1_8) >= 0) {
-            ProtocolUtils.writeString(buf, brand);
-        } else {
-            buf.writeCharSequence(brand, StandardCharsets.UTF_8);
+            // Minecraft string length is an unsigned VarInt.
+            int length = bytes.length;
+            while (length >= 128) {
+                buf.write((length & 127) | 128);
+                length >>>= 7;
+            }
+            buf.write(length);
         }
-
-        cp.getConnection().write(new PluginMessagePacket(channel.getId(), buf));
+        buf.writeBytes(bytes);
+        player.sendPluginMessage(channel, buf.toByteArray());
     }
 
     public void sendBrandToAll() {

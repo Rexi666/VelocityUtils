@@ -39,7 +39,7 @@ import java.util.concurrent.ConcurrentHashMap;
         dependencies = {
                 @Dependency(id = "luckperms"),
                 @Dependency(id = "limboapi", optional = true)}
-        )
+)
 public class VelocityUtils {
 
     private final ProxyServer server;
@@ -68,21 +68,21 @@ public class VelocityUtils {
 
     private final Map<UUID, StaffSession> staffSessions = new ConcurrentHashMap<>();
 
-    public final Map<String, List<String>> pendingCommands = new HashMap<>();
 
     public List<UUID> disabledSC = new ArrayList<>();
 
-    @Inject public Logger logger;
+    public final Logger logger;
 
     @Inject
-    public VelocityUtils(ProxyServer server, PluginContainer plugin) {
+    public VelocityUtils(ProxyServer server, PluginContainer plugin, Logger logger) {
+        this.logger = logger;
         this.server = server;
         this.plugin = plugin;
 
         this.configManager = new ConfigManager();
         this.databaseManager = new DatabaseManager(configManager, logger);
         this.banManager = new BanManager(configManager, databaseManager, server);
-        this.pluginMessageManager = new PluginMessageManager(server, logger);
+        this.pluginMessageManager = new PluginMessageManager(server, logger, configManager);
         this.alertManager = new AlertManager(server, configManager, logger, pluginMessageManager, this);
 
         this.brandListener = new BrandListener(configManager, server);
@@ -151,7 +151,7 @@ public class VelocityUtils {
         server.getEventManager().register(this, new PluginMessageListenerPlaceholders(server, configManager, tebexService));
         server.getEventManager().register(this, new PluginMessageListenerAlerts(server, configManager));
 
-        server.getEventManager().register(this, new ServerExecuteListener(this, server, pluginMessageManager));
+        server.getEventManager().register(this, pluginMessageManager.commandRelay);
 
         server.getEventManager().register(this, banManager);
         server.getEventManager().register(this, updateChecker);

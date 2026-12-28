@@ -46,6 +46,7 @@ public class VelocityUtilsCommand implements SimpleCommand {
 
         if (!source.hasPermission("velocityutils.admin")) {
             source.sendMessage(configManager.getMessage("no_permission"));
+            return;
         }
 
         if (source instanceof Player p && plugin.isPlayerInDisabledServer(p)) {

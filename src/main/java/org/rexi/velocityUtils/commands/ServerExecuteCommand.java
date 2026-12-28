@@ -9,7 +9,9 @@ import org.rexi.velocityUtils.managers.ConfigManager;
 import org.rexi.velocityUtils.VelocityUtils;
 import org.rexi.velocityUtils.managers.PluginMessageManager;
 
-import java.util.ArrayList;
+import com.velocitypowered.api.proxy.ConsoleCommandSource;
+import org.rexi.velocityUtils.listeners.ServerExecuteListener.Result;
+import net.kyori.adventure.text.Component;
 import java.util.Arrays;
 import java.util.Optional;
 
@@ -32,8 +34,9 @@ public class ServerExecuteCommand implements SimpleCommand {
         CommandSource source = invocation.source();
         String[] args = invocation.arguments();
 
-        if (source instanceof Player player && !player.hasPermission("velocityutils.serverexecute")) {
-            player.sendMessage(configManager.getMessage("no_permission"));
+        if (!(source instanceof ConsoleCommandSource)
+                && (!(source instanceof Player player) || !player.hasPermission("velocityutils.serverexecute"))) {
+            source.sendMessage(configManager.getMessage("no_permission"));
             return;
         }
 
@@ -60,15 +63,31 @@ public class ServerExecuteCommand implements SimpleCommand {
 
         RegisteredServer server = optServer.get();
 
-        if (server.getPlayersConnected().isEmpty()) {
-            // No hay jugadores -> almacenamos el comando
-            plugin.pendingCommands.computeIfAbsent(serverName, k -> new ArrayList<>()).add(command);
-        } else {
-            pluginMessageManager.sendCommandToServer(server, command);
+        Result result = pluginMessageManager.commandRelay.submit(server, command);
+        if (result != Result.SENT && result != Result.QUEUED) {
+            String detail = switch (result) {
+                case BAD_SECRET -> "Velocity: invalid serverexecute.secret. Copy the generated 44-character Base64 value.";
+                case DISABLED -> "Velocity: serverexecute.enabled is false or unavailable.";
+                case INVALID_COMMAND -> "Invalid command. Check length and control characters.";
+                case FULL -> "Queue full (256 commands).";
+                case NO_SESSION -> "No signed greeting yet. Check VelocityUtilsLink, wait a moment and retry.";
+                case REJECTED_HELLO -> "Invalid signature or format. Check serverexecute.secret and plugin versions.";
+                case CLOCK_SKEW -> "Signature OK, timestamp outside 30 s. Synchronize proxy and backend clocks.";
+                case SEND_FAILED -> "Could not write to the backend connection.";
+                default -> throw new IllegalStateException("Unexpected result: " + result);
+            };
+            source.sendMessage(configManager.getMessage("serverexecute_error")
+                    .append(Component.text(" [" + server.getServerInfo().getName() + "] " + detail)));
+            return;
+        }
+        if (result == Result.QUEUED) {
+            source.sendMessage(configManager.getMessage("serverexecute_queued",
+                    "{server}", serverName));
+            return;
         }
 
         source.sendMessage(configManager.getMessage("serverexecute_sent",
-                        "{server}", serverName,
+                "{server}", serverName,
                 "{command}", command));
     }
 }
