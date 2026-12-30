@@ -95,10 +95,10 @@ public class MessagesCommand implements SimpleCommand {
             }
 
             player.sendMessage(messageLine);
+        }
 
-            if (soundName != null && !soundName.isEmpty()) {
-                pluginMessageManager.sendSoundToPlayer(player, soundName);
-            }
+        if (soundName != null && !soundName.isEmpty()) {
+            pluginMessageManager.sendSoundToPlayer(player, soundName);
         }
 
     }

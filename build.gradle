@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'org.rexi'
-version = '4.6'
+version = '4.7'
 
 repositories {
     maven {

@@ -70,6 +70,12 @@ public class VReplyCommand implements SimpleCommand {
             return;
         }
 
+        boolean ignoring = plugin.checkIgnoredPlayers(target.getUniqueId(), player.getUniqueId());
+        if (ignoring) {
+            player.sendMessage(configManager.getMessage("msg_ignoring", "{player}", targetName));
+            return;
+        }
+
         String message = String.join(" ", args);
 
         String playerServer = player.getCurrentServer().map(s -> s.getServerInfo().getName()).orElse(configManager.getMessageString("server_unknown"));

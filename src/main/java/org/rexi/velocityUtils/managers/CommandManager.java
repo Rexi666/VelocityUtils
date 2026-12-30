@@ -248,6 +248,7 @@ public class CommandManager {
             if (!moveCommandsNode.virtual()) {
                 for (ConfigurationNode commandNode : moveCommandsNode.childrenMap().values()) {
                     String commandName = commandNode.key().toString();
+                    if (commandName.equals("enabled")) continue;
                     server.getCommandManager().register(commandName, new MoveCommand(configManager, server, commandName, plugin));
                 }
             }
@@ -259,6 +260,7 @@ public class CommandManager {
             if (!messagesCommandsNode.virtual()) {
                 for (ConfigurationNode commandNode : messagesCommandsNode.childrenMap().values()) {
                     String commandName = commandNode.key().toString();
+                    if (commandName.equals("enabled")) continue;
                     server.getCommandManager().register(commandName, new MessagesCommand(configManager, server, commandName, pluginMessageManager, plugin));
                 }
             }

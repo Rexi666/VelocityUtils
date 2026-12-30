@@ -33,7 +33,7 @@ public class MotdListener {
 
     public void reload() {
         motdEnabled = configManager.getBoolean("motd.enabled");
-        maintenanceEnabled = configManager.getBoolean("maintenance.active");
+        maintenanceEnabled = configManager.getBoolean("maintenance.active") && configManager.getBoolean("maintenance.enabled");
 
         normalMotd = buildMotd(
                 configManager.getString("motd.line1"),
