@@ -46,8 +46,9 @@ dependencies {
     implementation 'org.bstats:bstats-velocity:3.0.0'
     implementation 'mysql:mysql-connector-java:8.0.33'
     implementation 'io.netty:netty-all:4.1.97.Final'
+
     //compileOnly("net.elytrium:limboapi:api:1.1.26")
-    compileOnly files('libs/limboapi-1.1.26.jar')
+    compileOnly files('libs/limboapi-1.1.26.jar') // repo not accesible
 }
 
 shadowJar {
